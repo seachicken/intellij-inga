@@ -13,6 +13,8 @@ jobs:
       contents: write
     env:
       GITHUB_TOKEN: ${{ github.token }}
+      INGA_VERSION: 0.31.0-beta.1
+      INGA_UI_VERSION: v0.11.0
 
     steps:
     - uses: actions/checkout@v4
@@ -28,6 +30,26 @@ jobs:
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@v3
 
+    - name: Check out Inga UI
+      uses: actions/checkout@v4
+      with:
+        repository: seachicken/inga-ui
+        ref: ${{ env.INGA_UI_VERSION }}
+        path: .release/inga-ui
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20
+        cache: npm
+        cache-dependency-path: .release/inga-ui/package-lock.json
+
+    - name: Build Inga UI
+      working-directory: .release/inga-ui
+      run: |
+        npm ci
+        npm run build
+
     - name: Set version
       run: |
         TAG=${{ github.ref_name }}
@@ -37,7 +59,7 @@ jobs:
       env:
         PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
       run: |
-        ./gradlew publishPlugin -PpluginVersion=$VERSION
+        ./gradlew publishPlugin -PpluginVersion="$VERSION" -PingaVersion="$INGA_VERSION" -PingaUiDir=".release/inga-ui/inga-report"
 
     - name: Upload to GitHub Releases
       if: "!contains(github.ref_name, 'beta')"

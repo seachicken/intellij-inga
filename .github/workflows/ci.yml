@@ -13,6 +13,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      INGA_VERSION: 0.31.0-beta.1
+      INGA_UI_VERSION: v0.11.0
 
     steps:
     - uses: actions/checkout@v4
@@ -27,8 +30,28 @@ jobs:
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@af1da67850ed9a4cedd57bfd976089dd991e2582 # v4.0.0
 
+    - name: Check out Inga UI
+      uses: actions/checkout@v4
+      with:
+        repository: seachicken/inga-ui
+        ref: ${{ env.INGA_UI_VERSION }}
+        path: .release/inga-ui
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20
+        cache: npm
+        cache-dependency-path: .release/inga-ui/package-lock.json
+
+    - name: Build Inga UI
+      working-directory: .release/inga-ui
+      run: |
+        npm ci
+        npm run build
+
     - name: Build with Gradle Wrapper
-      run: ./gradlew build
+      run: ./gradlew build -PingaVersion="$INGA_VERSION" -PingaUiDir=".release/inga-ui/inga-report"
 
   dependency-submission:
 
