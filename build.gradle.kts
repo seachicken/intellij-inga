@@ -1,3 +1,7 @@
+import java.net.URI
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.zip.ZipFile
 import org.jetbrains.changelog.markdownToHTML
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
 
@@ -130,5 +134,94 @@ tasks {
 
     publishPlugin {
         dependsOn(patchChangelog)
+    }
+}
+
+
+// Bundle either locally built or published Inga servers.
+val ingaSource = providers.gradleProperty("ingaSourceDir").orElse("../inga/go")
+val ingaUiSource = providers.gradleProperty("ingaUiDir").orElse("../inga-ui/inga-report")
+val ingaVersion = providers.gradleProperty("ingaVersion")
+val ingaTargets = listOf("darwin", "linux", "windows").flatMap { os ->
+    listOf("amd64", "arm64").map { arch -> os to arch }
+}
+val ingaServerDirectory = layout.buildDirectory.dir("inga-server")
+val ingaReleaseDirectory = ingaVersion.map { layout.buildDirectory.dir("inga-release/$it").get() }
+val buildIngaServer = ingaTargets.map { (os, arch) ->
+    tasks.register<Exec>("buildIngaServer-$os-$arch") {
+        val sourceDirectory = file(ingaSource.get())
+        val binaryName = if (os == "windows") "inga.exe" else "inga"
+        val binary = ingaServerDirectory.map { it.file("$os-$arch/$binaryName") }
+        workingDir(sourceDirectory)
+        inputs.files(fileTree(sourceDirectory) {
+            include("**/*.go", "go.mod", "go.sum")
+        })
+        outputs.file(binary)
+        environment("GOOS", os)
+        environment("GOARCH", arch)
+        environment("CGO_ENABLED", "0")
+        commandLine("go", "build", "-o", binary.get().asFile.absolutePath, "./cmd/inga")
+    }
+}
+
+val downloadIngaServer = ingaTargets.map { (os, arch) ->
+    tasks.register("downloadIngaServer-$os-$arch") {
+        val version = ingaVersion.get()
+        val archiveName = "inga_${version}_${os}_${arch}.zip"
+        val archive = ingaReleaseDirectory.map { it.file(archiveName) }
+        val url = "https://github.com/seachicken/inga/releases/download/v$version/$archiveName"
+        inputs.property("url", url)
+        outputs.file(archive)
+        doLast {
+            val destination = archive.get().asFile
+            destination.parentFile.mkdirs()
+            val temporary = destination.resolveSibling("${destination.name}.tmp")
+            try {
+                URI(url).toURL().openStream().use { input ->
+                    temporary.outputStream().use { output -> input.copyTo(output) }
+                }
+                ZipFile(temporary).use { zip ->
+                    require(zip.getEntry(if (os == "windows") "inga.exe" else "inga") != null) {
+                        "Missing Inga executable in $archiveName"
+                    }
+                }
+                Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            } finally {
+                temporary.delete()
+            }
+        }
+    }
+}
+
+tasks.prepareSandbox {
+    val pluginDirectory = project.name
+    if (ingaVersion.isPresent) {
+        dependsOn(downloadIngaServer)
+        ingaTargets.forEach { (os, arch) ->
+            val archive = ingaReleaseDirectory.map { it.file("inga_${ingaVersion.get()}_${os}_${arch}.zip") }
+            from(archive.map { zipTree(it.asFile) }) {
+                include(if (os == "windows") "inga.exe" else "inga")
+                into("$pluginDirectory/bin/$os-$arch")
+                filePermissions { unix("rwxr-xr-x") }
+            }
+        }
+        val archive = ingaReleaseDirectory.map { it.file("inga_${ingaVersion.get()}_linux_amd64.zip") }
+        from(archive.map { zipTree(it.asFile) }) {
+            include("libs/*.jar")
+            into(pluginDirectory)
+        }
+    } else {
+        dependsOn(buildIngaServer)
+        from(ingaServerDirectory) {
+            into("$pluginDirectory/bin")
+        }
+        from(file(ingaSource.get()).parentFile.resolve("libs")) {
+            include("*.jar")
+            into("$pluginDirectory/libs")
+        }
+    }
+    from(file(ingaUiSource.get())) {
+        exclude("report/**")
+        into("$pluginDirectory/ui")
     }
 }
