@@ -48,7 +48,7 @@
     ]]>
             </description>
         </server>
-        <fileNamePatternMapping patterns="*.java;*.kt"
+        <fileNamePatternMapping patterns="*.java;*.kt;*.go"
                                 serverId="ingaLanguageServer"/>
     </extensions>
 </idea-plugin>
