@@ -17,28 +17,28 @@ jobs:
       INGA_UI_VERSION: v0.11.0
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
       with:
         fetch-depth: 0
 
     - name: Setup Java
-      uses: actions/setup-java@v4
+      uses: actions/setup-java@v5
       with:
         distribution: temurin
-        java-version: 21
+        java-version: 25
 
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@v3
 
     - name: Check out Inga UI
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
       with:
         repository: seachicken/inga-ui
         ref: ${{ env.INGA_UI_VERSION }}
         path: .release/inga-ui
 
     - name: Setup Node.js
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v6
       with:
         node-version: 20
         cache: npm
@@ -54,6 +54,31 @@ jobs:
       run: |
         TAG=${{ github.ref_name }}
         echo "VERSION=${TAG#v}" >> $GITHUB_ENV
+
+    - name: Build distributions
+      run: ./gradlew buildPluginVariants -PpluginVersion="$VERSION" -PingaVersion="$INGA_VERSION" -PingaUiDir=".release/inga-ui/inga-report"
+
+    - name: Validate distributions
+      run: |
+        python3 - <<'PYTHON'
+        from pathlib import Path
+        from zipfile import ZipFile
+
+        for os, go_os in (("mac", "darwin"), ("linux", "linux"), ("windows", "windows")):
+            for arch, go_arch in (("x86_64", "amd64"), ("arm64", "arm64")):
+                executable = "inga.exe" if os == "windows" else "inga"
+                archive, = Path("build/distributions").glob(f"*-{os}-{arch}.zip")
+                with ZipFile(archive) as bundle:
+                    binary = f"intellij-inga/bin/{go_os}-{go_arch}/{executable}"
+                    binaries = [name for name in bundle.namelist() if name.endswith(("/inga", "/inga.exe"))]
+                    assert binaries == [binary], (archive, binaries)
+                    entry = bundle.getinfo(binary)
+                    assert entry.file_size > 0, archive
+                    if os != "windows":
+                        assert (entry.external_attr >> 16) & 0o111, archive
+                    assert any(name.startswith("intellij-inga/libs/") and name.endswith(".jar") for name in bundle.namelist()), archive
+                    assert "intellij-inga/ui/index.html" in bundle.namelist(), archive
+        PYTHON
 
     - name: Publish Plugin to JetBrains Marketplace
       env:
