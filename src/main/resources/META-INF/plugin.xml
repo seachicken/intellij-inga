@@ -11,14 +11,13 @@
     <vendor email="seito.tanaka.dev@gmail.com" url="https://github.com/seachicken">seito.tanaka</vendor>
 
     <change-notes><![CDATA[
-        <h2>Inga 0.12.0</h2>
+        <h2>Inga 0.13.0</h2>
         <ul>
-            <li>Use the native Go analysis engine with the project's installed toolchains for supported languages.</li>
-            <li>Trace Java method and field changes, and Go functions, types, interface implementations and affected tests.</li>
-            <li>Automatically refresh the Impact Map while editing, with simplified file connections and improved light and dark themes.</li>
-            <li>Improve language server resilience during analysis errors.</li>
-            <li>Provide separate macOS, Linux and Windows packages for x86-64 and ARM64.</li>
-            <li>Update compatibility to IntelliJ Platform 2026.2 and newer.</li>
+            <li>Add Kotlin function, method, inheritance and interface impact analysis.</li>
+            <li>Trace Java inherited and overridden methods across source files.</li>
+            <li>Honor include and exclude path patterns, including Go test files.</li>
+            <li>Show analysis progress while retaining the previous Impact Map.</li>
+            <li>Simplify local integration and remove obsolete Docker settings and dependencies.</li>
         </ul>
   ]]></change-notes>
 
