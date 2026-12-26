@@ -11,15 +11,21 @@
     <vendor email="seito.tanaka.dev@gmail.com" url="https://github.com/seachicken">seito.tanaka</vendor>
 
     <change-notes><![CDATA[
-        <h2>Improvements</h2>
+        <h2>Inga 0.12.0</h2>
         <ul>
-            <li>Support for new LSP4IJ</li>
+            <li>Use the native Go analysis engine with the project's installed toolchains for supported languages.</li>
+            <li>Trace Java method and field changes, and Go functions, types, interface implementations and affected tests.</li>
+            <li>Automatically refresh the Impact Map while editing, with simplified file connections and improved light and dark themes.</li>
+            <li>Improve language server resilience during analysis errors.</li>
+            <li>Provide separate macOS, Linux and Windows packages for x86-64 and ARM64.</li>
+            <li>Update compatibility to IntelliJ Platform 2026.2 and newer.</li>
         </ul>
   ]]></change-notes>
 
     <!-- Product and plugin compatibility requirements.
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html -->
     <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.jcef</depends>
     <depends>com.redhat.devtools.lsp4ij</depends>
 
     <!-- Extension points defined by the plugin.
@@ -48,7 +54,7 @@
     ]]>
             </description>
         </server>
-        <fileNamePatternMapping patterns="*.java;*.kt"
+        <fileNamePatternMapping patterns="*.java;*.kt;*.go"
                                 serverId="ingaLanguageServer"/>
     </extensions>
 </idea-plugin>

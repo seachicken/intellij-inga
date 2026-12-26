@@ -17,8 +17,6 @@ import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.progress.Task.Backgroundable
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.projectRoots.JavaSdkType
-import com.intellij.openapi.roots.ProjectRootManager
 import com.redhat.devtools.lsp4ij.LanguageServerManager
 import kotlinx.coroutines.*
 import java.net.ServerSocket
@@ -68,8 +66,8 @@ class IngaService(
         Log.info("INGA installing Inga server...")
 
         installStep = 0
-        val sdk = ProjectRootManager.getInstance(project).projectSdk
-        ingaImageTag = if (sdk != null && sdk.sdkType is JavaSdkType) {
+        val sdk = ProjectToolchains.javaSdk(project)
+        ingaImageTag = if (sdk != null) {
             "${INGA_IMAGE_TAG}-${getProjectJavaVersion(sdk.versionString ?: "")}"
         } else {
             INGA_IMAGE_TAG

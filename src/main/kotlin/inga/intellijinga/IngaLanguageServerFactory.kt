@@ -23,29 +23,40 @@ import java.util.concurrent.CompletableFuture
 
 class IngaLanguageServerFactory : LanguageServerFactory {
     private lateinit var fileListener: VirtualFileListener
-    private lateinit var messageBusConnection: MessageBusConnection
+    private var messageBusConnection: MessageBusConnection? = null
     private var installer: LanguageServerInstallerBase? = null
 
     override fun createConnectionProvider(project: Project): StreamConnectionProvider {
         return object : OSProcessStreamConnectionProvider() {
             override fun start() {
-                val ingaContainerId = try {
-                    project.service<IngaService>().start()
-                } catch (e: IllegalStateException) {
-                    installer?.reset()
+                val local = project.service<LocalIngaService>()
+                local.start()
+                val settings = project.service<IngaSettings>().state.ingaUserParameters
+                commandLine = GeneralCommandLine(
+                    BundledInga.executable.toString(), "--mode", "server",
+                    "--root-path", requireNotNull(project.basePath),
+                    "--output-path", local.outputDirectory.toString(),
+                    "--temp-path", local.outputDirectory.toString(),
+                    "--inga-home", BundledInga.directory.toString(),
+                    "--include", settings.includePathPattern,
+                    "--exclude", settings.excludePathPattern,
+                ).withEnvironment(ProjectToolchains.environment(project))
+                try {
+                    super.start()
+                    messageBusConnection = project.messageBus.connect().also {
+                        it.subscribe(VirtualFileManager.VFS_CHANGES, BulkVirtualFileListenerAdapter(fileListener))
+                    }
+                } catch (e: Exception) {
+                    local.stop()
                     throw e
                 }
-                commandLine = GeneralCommandLine("docker", "attach", ingaContainerId)
-                super.start()
-
-                messageBusConnection = project.messageBus.connect()
-                messageBusConnection.subscribe(VirtualFileManager.VFS_CHANGES, BulkVirtualFileListenerAdapter(fileListener))
             }
 
             override fun stop() {
                 super.stop()
-                messageBusConnection.disconnect()
-                project.service<IngaService>().stop()
+                messageBusConnection?.disconnect()
+                messageBusConnection = null
+                project.service<LocalIngaService>().stop()
             }
         }
     }
@@ -92,7 +103,7 @@ class IngaLanguageServerFactory : LanguageServerFactory {
         }.apply {
             installer = object : LanguageServerInstallerBase() {
                 override fun checkServerInstalled(indicator: ProgressIndicator): Boolean {
-                    return project?.service<IngaService>()?.isInstalled() ?: false
+                    return BundledInga.isInstalled()
                 }
 
                 override fun canBeCancelled(): Boolean {
@@ -100,11 +111,7 @@ class IngaLanguageServerFactory : LanguageServerFactory {
                 }
 
                 override fun install(indicator: ProgressIndicator) {
-                    project?.service<IngaService>()?.install(object : IngaService.Callback {
-                        override fun installing(step: Int, total: Int) {
-                            progress("Installing Inga server...", step.toDouble() / total.toDouble(), indicator)
-                        }
-                    })
+                    require(BundledInga.isInstalled()) { "Bundled Inga server is missing" }
                 }
             }.also {
                 setServerInstaller(it)

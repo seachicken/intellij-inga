@@ -4,6 +4,7 @@ import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.wm.ToolWindow
 import com.intellij.openapi.wm.ToolWindowFactory
+import com.intellij.ui.JBColor
 import com.intellij.ui.jcef.JBCefApp
 import com.intellij.ui.jcef.JBCefBrowserBuilder
 import kotlinx.coroutines.CoroutineScope
@@ -43,13 +44,16 @@ class IngaViewer(
         cs.launch {
             var prevServerPort: Int? = null
             var prevWebSocketPort: Int? = null
+            var previousTheme: String? = null
             while (isActive) {
                 val serverPort = project.service<IngaSettings>().serverPort
                 val webSocketPort = project.service<IngaSettings>().webSocketPort
-                if (serverPort != prevServerPort || webSocketPort != prevWebSocketPort) {
+                val theme = if (JBColor.isBright()) "light" else "dark"
+                if (serverPort != prevServerPort || webSocketPort != prevWebSocketPort || theme != previousTheme) {
                     prevServerPort = serverPort
                     prevWebSocketPort = webSocketPort
-                    browser.loadURL("http://localhost:$serverPort/?wsPort=${webSocketPort}")
+                    previousTheme = theme
+                    browser.loadURL("http://localhost:$serverPort/?wsPort=${webSocketPort}&theme=$theme")
                 }
                 delay(10.seconds)
             }
