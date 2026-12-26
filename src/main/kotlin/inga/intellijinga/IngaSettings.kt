@@ -1,6 +1,7 @@
 package inga.intellijinga
 
 import com.intellij.openapi.components.*
+import com.intellij.util.xmlb.annotations.Tag
 
 @Service
 @State(name = "inga-project", storages = [Storage(StoragePathMacros.WORKSPACE_FILE)])
@@ -58,15 +59,15 @@ class IngaSettings : PersistentStateComponent<IngaSettingsState> {
 }
 
 data class IngaSettingsState(
-    var ingaUserParameters: IngaContainerParameters = IngaContainerParameters(),
-    var ingaContainerParameters: IngaContainerParameters? = null
+    var ingaUserParameters: IngaUserParameters = IngaUserParameters()
 )
 
-data class IngaContainerParameters(
+// Retain the serialized name used by existing project settings.
+@Tag("IngaContainerParameters")
+data class IngaUserParameters(
     var baseBranch: String = "",
     var includePathPattern: String = "",
-    var excludePathPattern: String = "",
-    var additionalMounts: MutableMap<String, String> = mutableMapOf()
+    var excludePathPattern: String = ""
 )
 
 data class IngaConfig(

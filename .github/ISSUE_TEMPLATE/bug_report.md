@@ -19,5 +19,6 @@ Steps to reproduce the behavior:
 
 **Your Environment**
 - OS: 
-- Docker: [e.g. Docker Desktop, Rancher Desktop] 
+- IntelliJ version:
+- Project SDK / toolchain:
 - Plugin Version: 

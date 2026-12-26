@@ -29,7 +29,7 @@ class IngaLanguageServerFactory : LanguageServerFactory {
     override fun createConnectionProvider(project: Project): StreamConnectionProvider {
         return object : OSProcessStreamConnectionProvider() {
             override fun start() {
-                val local = project.service<LocalIngaService>()
+                val local = project.service<IngaService>()
                 local.start()
                 val settings = project.service<IngaSettings>().state.ingaUserParameters
                 commandLine = GeneralCommandLine(
@@ -56,7 +56,7 @@ class IngaLanguageServerFactory : LanguageServerFactory {
                 super.stop()
                 messageBusConnection?.disconnect()
                 messageBusConnection = null
-                project.service<LocalIngaService>().stop()
+                project.service<IngaService>().stop()
             }
         }
     }

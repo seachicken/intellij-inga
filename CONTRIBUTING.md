@@ -7,13 +7,16 @@ If you find a security vulnerability, do NOT open an issue. Email lavish.hut.0z@
 
 ## Running the project
 
-Code analysis is running on the container, see [architecture.md](https://github.com/seachicken/intellij-inga/blob/main/docs/architecture.md)
+See [architecture.md](docs/architecture.md) for the local analysis setup.
 
 ### Prerequisites
 
-- Docker CLI (e.g., Docker Desktop, Rancher Desktop)
-- git
+- Git, Go and Node.js.
+- Check out [inga](https://github.com/seachicken/inga) and [inga-ui](https://github.com/seachicken/inga-ui) alongside this repository.
+- Build Inga UI with `npm ci` and `npm run build` in its repository. Make the JVM parser JARs available in `inga/libs` for Java analysis.
 
 ### Run
 
-Run the gradle task `runidle`
+Run `./gradlew runIde`. Gradle builds the Inga executable for the current platform and bundles it with the parser JARs and UI. To override the default locations, set `-PingaSourceDir` and `-PingaUiDir`. A custom Go executable can be specified using `-PgoExecutable`.
+
+For a distribution based on a published Inga version, use `-PingaVersion=<version>`. Run `./gradlew buildPluginVariants` to build the six OS/architecture distributions.

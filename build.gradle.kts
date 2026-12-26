@@ -50,8 +50,6 @@ dependencies {
         testFramework(TestFrameworkType.Platform)
     }
 
-    implementation("com.github.docker-java:docker-java-core:${project.extra["dockerJavaVersion"]}")
-    implementation("com.github.docker-java:docker-java-transport-httpclient5:${project.extra["dockerJavaVersion"]}")
     implementation("com.google.code.gson:gson:2.15.0")
     implementation("org.java-websocket:Java-WebSocket:1.6.1")
     testImplementation(libs.junit)
@@ -143,6 +141,20 @@ val ingaVersion = providers.gradleProperty("ingaVersion")
 val ingaTargets = listOf("darwin", "linux", "windows").flatMap { os ->
     listOf("amd64", "arm64").map { arch -> os to arch }
 }
+val goExecutable = providers.gradleProperty("goExecutable").orElse(providers.provider {
+    val windows = System.getProperty("os.name").startsWith("Windows")
+    val binary = if (windows) "go.exe" else "go"
+    val pathDirectories = providers.environmentVariable("PATH").orNull.orEmpty()
+        .split(File.pathSeparator).filter { it.isNotBlank() }.map(::File)
+    val goRoot = providers.environmentVariable("GOROOT").orNull?.let { File(it, "bin") }
+    val standardDirectories = if (windows) emptyList() else listOf(
+        File("/usr/local/go/bin"), File("/opt/homebrew/bin"), File("/usr/local/bin")
+    )
+    (pathDirectories + listOfNotNull(goRoot) + standardDirectories)
+        .map { it.resolve(binary) }
+        .firstOrNull { it.isFile && it.canExecute() }
+        ?.absolutePath ?: binary
+})
 val ingaServerDirectory = layout.buildDirectory.dir("inga-server")
 val ingaReleaseDirectory = ingaVersion.map { layout.buildDirectory.dir("inga-release/$it").get() }
 val buildIngaServer = ingaTargets.map { (os, arch) ->
@@ -158,7 +170,7 @@ val buildIngaServer = ingaTargets.map { (os, arch) ->
         environment("GOOS", os)
         environment("GOARCH", arch)
         environment("CGO_ENABLED", "0")
-        commandLine("go", "build", "-o", binary.get().asFile.absolutePath, "./cmd/inga")
+        commandLine(goExecutable.get(), "build", "-o", binary.get().asFile.absolutePath, "./cmd/inga")
     }
 }
 

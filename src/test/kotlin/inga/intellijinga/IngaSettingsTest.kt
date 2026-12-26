@@ -1,5 +1,7 @@
 package inga.intellijinga
 
+import com.intellij.util.xmlb.XmlSerializer
+import org.jdom.Element
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -12,6 +14,18 @@ class IngaSettingsTest {
         settings = IngaSettings().apply {
             modulePaths = listOf("a", "b", "c")
         }
+    }
+
+    @Test
+    fun `load settings saved by the Docker based plugin`() {
+        val legacyOptions = Element("IngaContainerParameters")
+            .addContent(Element("option").setAttribute("name", "baseBranch").setAttribute("value", "main"))
+            .addContent(Element("option").setAttribute("name", "includePathPattern").setAttribute("value", "*.go"))
+            .addContent(Element("option").setAttribute("name", "excludePathPattern").setAttribute("value", "*_test.go"))
+        val legacyState = Element("IngaSettingsState")
+            .addContent(Element("option").setAttribute("name", "ingaUserParameters").addContent(legacyOptions))
+        val restored = XmlSerializer.deserialize(legacyState, IngaSettingsState::class.java)
+        assertThat(restored.ingaUserParameters).isEqualTo(IngaUserParameters("main", "*.go", "*_test.go"))
     }
 
     @Test
