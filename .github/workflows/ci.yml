@@ -14,7 +14,7 @@ jobs:
     permissions:
       contents: read
     env:
-      INGA_VERSION: 0.31.0-beta.2
+      INGA_VERSION: 0.31.0
       INGA_UI_VERSION: v0.11.1
 
     steps:
