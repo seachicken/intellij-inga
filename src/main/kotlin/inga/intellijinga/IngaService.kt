@@ -59,6 +59,10 @@ class IngaService(private val project: Project) {
         }
     }
 
+    fun publishCallerHints() {
+        websocket?.publishCallerHints()
+    }
+
     fun stop() {
         http?.stop(0)
         http = null

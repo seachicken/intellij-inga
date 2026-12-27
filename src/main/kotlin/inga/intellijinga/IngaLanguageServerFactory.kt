@@ -11,7 +11,6 @@ import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.openapi.vfs.impl.BulkVirtualFileListenerAdapter
 import com.intellij.util.messages.MessageBusConnection
 import com.redhat.devtools.lsp4ij.LanguageServerFactory
-import com.redhat.devtools.lsp4ij.LanguageServerManager
 import com.redhat.devtools.lsp4ij.ServerStatus
 import com.redhat.devtools.lsp4ij.client.features.LSPClientFeatures
 import com.redhat.devtools.lsp4ij.installation.LanguageServerInstallerBase
@@ -69,35 +68,19 @@ class IngaLanguageServerFactory : LanguageServerFactory {
 
             override fun handleServerStatusChanged(serverStatus: ServerStatus) {
                 if (serverStatus == ServerStatus.started) {
-                    gitDiff(
-                        project.service<IngaSettings>().state.ingaUserParameters.baseBranch,
-                        project
-                    ).thenAccept {
-                        (languageServer as IngaLanguageServerApi).diffChanged(DiffChanged(it))
-                    }
-
+                    val api = languageServer as IngaLanguageServerApi
+                    val settings = project.service<IngaSettings>()
                     val gson = Gson()
-                    LanguageServerManager.getInstance(project)
-                        .getLanguageServer("ingaLanguageServer")
-                        .thenApply { it?.server }
-                        .thenCompose {
-                            (it as IngaLanguageServerApi).getModulePaths()
-                        }
-                        .thenAccept { r ->
-                            project.service<IngaSettings>().modulePaths =
-                                gson.fromJson(gson.toJson(r), GetModulePathsResponse::class.java).modulePaths
-                                    .filter { p ->  p.isNotEmpty() }
-                        }
-
-                    LanguageServerManager.getInstance(project)
-                        .getLanguageServer("ingaLanguageServer")
-                        .thenApply { it?.server }
-                        .thenCompose {
-                            (it as IngaLanguageServerApi).getConfig()
-                        }
-                        .thenAccept { r ->
-                            project.service<IngaSettings>().config = gson.fromJson(gson.toJson(r), IngaConfig::class.java)
-                        }
+                    api.getModulePaths().thenCombine(api.getConfig()) { paths, config ->
+                        settings.modulePaths = gson.fromJson(gson.toJson(paths), GetModulePathsResponse::class.java)
+                            .modulePaths.filter { it.isNotEmpty() }
+                        settings.config = gson.fromJson(gson.toJson(config), IngaConfig::class.java)
+                        project.service<IngaService>().publishCallerHints()
+                    }.thenCompose {
+                        gitDiff(settings.state.ingaUserParameters.baseBranch, project)
+                    }.thenAccept {
+                        api.diffChanged(DiffChanged(it))
+                    }
                 }
             }
         }.apply {
@@ -120,6 +103,9 @@ class IngaLanguageServerFactory : LanguageServerFactory {
 
         fileListener = object : VirtualFileListener {
             override fun contentsChanged(event: VirtualFileEvent) {
+                val project = clientFeatures.project
+                val outputDirectory = project.service<IngaService>().outputDirectory
+                if (Path.of(event.file.path).startsWith(outputDirectory)) return
                 gitDiff(
                     clientFeatures.project.service<IngaSettings>().state.ingaUserParameters.baseBranch,
                     clientFeatures.project

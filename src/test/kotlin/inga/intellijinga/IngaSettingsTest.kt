@@ -98,4 +98,15 @@ class IngaSettingsTest {
             )
         )
     }
+
+    @Test
+    fun `choose the most specific module boundary`() {
+        settings.modulePaths = listOf(".", "api", "api/orders", "api2")
+        settings.config = IngaConfig(listOf(Server("api/orders", listOf(Client("api2")))))
+        assertThat(settings.getCallerHint("api/orders/src/Controller.kt")).isEqualTo(listOf(Client("api2")))
+        settings.applyRequest(AddConnectionPathsRequest("api2", listOf("api")))
+        assertThat(settings.getCallerHint("api2/src/Controller.kt")).isEqualTo(listOf(Client("api")))
+        settings.applyRequest(AddConnectionPathsRequest(".", listOf("api")))
+        assertThat(settings.getCallerHint("src/Controller.kt")).isEqualTo(listOf(Client("api")))
+    }
 }

@@ -34,15 +34,7 @@ class IngaWebSocketServer(
         val gson = Gson()
         when (gson.fromJson(message, BaseMessage::class.java).method) {
             "getCallerHints" -> {
-                conn?.send(
-                    gson.toJson(
-                        GetCallerHintsResponse(
-                            project.service<IngaSettings>().config?.servers?.associate { s ->
-                                s.path to s.clients
-                            } ?: emptyMap()
-                        )
-                    )
-                )
+                conn?.send(gson.toJson(callerHints()))
             }
             "getConnectionPaths" -> {
                 val getRequest = gson.fromJson(message, GetConnectionPathsRequest::class.java)
@@ -66,7 +58,12 @@ class IngaWebSocketServer(
                         )
                     }
                     .thenAccept { r ->
-                        project.service<IngaSettings>().config = gson.fromJson(gson.toJson(r), IngaConfig::class.java)
+                        val settings = project.service<IngaSettings>()
+                        settings.config = gson.fromJson(gson.toJson(r), IngaConfig::class.java)
+                        publishCallerHints()
+                    }.exceptionally { e ->
+                        Log.error("Failed to save Inga connection paths", e)
+                        null
                     }
             }
             "openFile" -> {
@@ -81,6 +78,16 @@ class IngaWebSocketServer(
                 }
             }
         }
+    }
+
+    private fun callerHints(): GetCallerHintsResponse = GetCallerHintsResponse(
+        project.service<IngaSettings>().config?.servers?.associate { server ->
+            server.path to server.clients
+        } ?: emptyMap()
+    )
+
+    fun publishCallerHints() {
+        broadcast(Gson().toJson(callerHints()))
     }
 
     override fun onError(conn: WebSocket?, ex: Exception?) {

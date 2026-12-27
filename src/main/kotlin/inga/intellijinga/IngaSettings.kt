@@ -54,7 +54,11 @@ class IngaSettings : PersistentStateComponent<IngaSettingsState> {
     }
 
     private fun getModulePath(path: String): String {
-        return modulePaths.find { path.startsWith(it) } ?: ""
+        val normalized = path.trimEnd('/')
+        return modulePaths.filter { module ->
+            val prefix = module.trimEnd('/')
+            prefix == "." || normalized == prefix || normalized.startsWith("$prefix/")
+        }.maxByOrNull { if (it == ".") 0 else it.length } ?: ""
     }
 }
 
