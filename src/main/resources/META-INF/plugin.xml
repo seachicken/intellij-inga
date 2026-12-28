@@ -11,13 +11,12 @@
     <vendor email="seito.tanaka.dev@gmail.com" url="https://github.com/seachicken">seito.tanaka</vendor>
 
     <change-notes><![CDATA[
-        <h2>Inga 0.13.0</h2>
+        <h2>Inga 0.14.0</h2>
         <ul>
-            <li>Add Kotlin function, method, inheritance and interface impact analysis.</li>
-            <li>Trace Java inherited and overridden methods across source files.</li>
-            <li>Honor include and exclude path patterns, including Go test files.</li>
-            <li>Show analysis progress while retaining the previous Impact Map.</li>
-            <li>Simplify local integration and remove obsolete Docker settings and dependencies.</li>
+            <li>Add TypeScript and JavaScript impact analysis, including typed references, imports, React JSX and NestJS controller calls.</li>
+            <li>Trace Spring Boot HTTP endpoints and improve Java interface, lambda and method reference analysis.</li>
+            <li>Improve caller hints and module resolution for nested projects.</li>
+            <li>Refresh analysis configuration on startup and avoid redundant analysis when report files change.</li>
         </ul>
   ]]></change-notes>
 
@@ -53,7 +52,7 @@
     ]]>
             </description>
         </server>
-        <fileNamePatternMapping patterns="*.java;*.kt;*.go"
+        <fileNamePatternMapping patterns="*.java;*.kt;*.go;*.ts;*.tsx;*.js;*.jsx;*.mts;*.cts;*.mjs;*.cjs"
                                 serverId="ingaLanguageServer"/>
     </extensions>
 </idea-plugin>
