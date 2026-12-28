@@ -1,5 +1,6 @@
 package inga.intellijinga
 
+import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
@@ -12,7 +13,7 @@ import java.nio.file.Path
 @Service(Service.Level.PROJECT)
 class IngaService(private val project: Project) {
     val outputDirectory: Path
-        get() = Path.of(requireNotNull(project.basePath), ".inga")
+        get() = IngaCache.outputDirectory(Path.of(PathManager.getSystemPath()), Path.of(requireNotNull(project.basePath)))
 
     private var http: HttpServer? = null
     private var websocket: IngaWebSocketServer? = null
