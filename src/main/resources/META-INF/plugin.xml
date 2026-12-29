@@ -11,12 +11,12 @@
     <vendor email="seito.tanaka.dev@gmail.com" url="https://github.com/seachicken">seito.tanaka</vendor>
 
     <change-notes><![CDATA[
-        <h2>Inga 0.14.0</h2>
+        <h2>Inga 0.15.0</h2>
         <ul>
-            <li>Add TypeScript and JavaScript impact analysis, including typed references, imports, React JSX and NestJS controller calls.</li>
-            <li>Trace Spring Boot HTTP endpoints and improve Java interface, lambda and method reference analysis.</li>
-            <li>Improve caller hints and module resolution for nested projects.</li>
-            <li>Refresh analysis configuration on startup and avoid redundant analysis when report files change.</li>
+            <li>Trace impact at the field and property level across Go, Java, Kotlin, TypeScript and JavaScript.</li>
+            <li>Show the changed symbols and live analysis targets in the impact map.</li>
+            <li>Improve impact map layout, directional connections, selection, and analysis progress indicators.</li>
+            <li>Keep generated analysis output in the IDE cache directory.</li>
         </ul>
   ]]></change-notes>
 
