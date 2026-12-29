@@ -11,12 +11,11 @@
     <vendor email="seito.tanaka.dev@gmail.com" url="https://github.com/seachicken">seito.tanaka</vendor>
 
     <change-notes><![CDATA[
-        <h2>Inga 0.15.0</h2>
+        <h2>Inga 0.16.0</h2>
         <ul>
-            <li>Trace impact at the field and property level across Go, Java, Kotlin, TypeScript and JavaScript.</li>
-            <li>Show the changed symbols and live analysis targets in the impact map.</li>
-            <li>Improve impact map layout, directional connections, selection, and analysis progress indicators.</li>
-            <li>Keep generated analysis output in the IDE cache directory.</li>
+            <li>Bundle Inga 0.36.0 for faster impact analysis.</li>
+            <li>Reuse Java and Kotlin analysis sessions and reanalyze changed files during editing.</li>
+            <li>Analyze Go, TypeScript and JVM sources concurrently and reduce redundant reference lookups.</li>
         </ul>
   ]]></change-notes>
 
