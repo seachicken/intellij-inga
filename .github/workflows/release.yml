@@ -13,8 +13,8 @@ jobs:
       contents: write
     env:
       GITHUB_TOKEN: ${{ github.token }}
-      INGA_VERSION: 0.36.0
-      INGA_UI_VERSION: v0.13.0
+      INGA_VERSION: 0.37.0
+      INGA_UI_VERSION: v0.14.0
 
     steps:
     - uses: actions/checkout@v6

@@ -174,7 +174,7 @@ val buildIngaServer = ingaTargets.map { (os, arch) ->
     }
 }
 
-val downloadIngaServer = ingaTargets.map { (os, arch) ->
+val downloadIngaServer = if (ingaVersion.isPresent) ingaTargets.map { (os, arch) ->
     tasks.register("downloadIngaServer-$os-$arch") {
         val version = ingaVersion.get()
         val archiveName = "inga_${version}_${os}_${arch}.zip"
@@ -201,7 +201,7 @@ val downloadIngaServer = ingaTargets.map { (os, arch) ->
             }
         }
     }
-}
+} else emptyList()
 
 val ingaVariants = ingaTargets.mapIndexed { index, (os, arch) ->
     val variantOs = if (os == "darwin") "mac" else os

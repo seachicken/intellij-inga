@@ -1,6 +1,13 @@
 package inga.intellijinga
 
 import com.intellij.openapi.application.PathManager
+import com.intellij.openapi.Disposable
+import com.intellij.openapi.editor.EditorFactory
+import com.intellij.openapi.editor.EditorKind
+import com.intellij.openapi.editor.event.CaretEvent
+import com.intellij.openapi.editor.event.CaretListener
+import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
@@ -17,6 +24,8 @@ class IngaService(private val project: Project) {
 
     private var http: HttpServer? = null
     private var websocket: IngaWebSocketServer? = null
+    private var cursorListener: Disposable? = null
+    @Volatile var languageServer: IngaLanguageServerApi? = null
 
     fun start() {
         if (http != null) return
@@ -54,6 +63,17 @@ class IngaService(private val project: Project) {
         websocket = IngaWebSocketServer(port, project).also { it.start() }
         server.start()
         http = server
+        val listener = Disposer.newDisposable("Inga cursor listener")
+        cursorListener = listener
+        EditorFactory.getInstance().eventMulticaster.addCaretListener(object : CaretListener {
+            override fun caretPositionChanged(event: CaretEvent) {
+                val editor = event.editor
+                if (editor.project != project || editor.editorKind != EditorKind.MAIN_EDITOR || !editor.contentComponent.isFocusOwner) return
+                val file = FileDocumentManager.getInstance().getFile(editor.document) ?: return
+                if (!file.isInLocalFileSystem) return
+                publishCursor(project, file, event.newPosition.line, cursorCharacter(event))
+            }
+        }, listener)
         project.service<IngaSettings>().apply {
             serverPort = server.address.port
             webSocketPort = port
@@ -65,6 +85,9 @@ class IngaService(private val project: Project) {
     }
 
     fun stop() {
+        languageServer = null
+        cursorListener?.let { Disposer.dispose(it) }
+        cursorListener = null
         http?.stop(0)
         http = null
         websocket?.stop()

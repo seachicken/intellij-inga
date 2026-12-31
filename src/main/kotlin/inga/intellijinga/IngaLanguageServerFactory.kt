@@ -20,6 +20,8 @@ import org.eclipse.lsp4j.services.LanguageServer
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 
+private val analysisExtensions = setOf("java", "kt", "go", "ts", "tsx", "js", "jsx", "mts", "cts", "mjs", "cjs")
+
 class IngaLanguageServerFactory : LanguageServerFactory {
     private lateinit var fileListener: VirtualFileListener
     private var messageBusConnection: MessageBusConnection? = null
@@ -69,6 +71,7 @@ class IngaLanguageServerFactory : LanguageServerFactory {
             override fun handleServerStatusChanged(serverStatus: ServerStatus) {
                 if (serverStatus == ServerStatus.started) {
                     val api = languageServer as IngaLanguageServerApi
+                    project.service<IngaService>().languageServer = api
                     val settings = project.service<IngaSettings>()
                     val gson = Gson()
                     api.getModulePaths().thenCombine(api.getConfig()) { paths, config ->
@@ -104,13 +107,19 @@ class IngaLanguageServerFactory : LanguageServerFactory {
         fileListener = object : VirtualFileListener {
             override fun contentsChanged(event: VirtualFileEvent) {
                 val project = clientFeatures.project
-                val outputDirectory = project.service<IngaService>().outputDirectory
-                if (Path.of(event.file.path).startsWith(outputDirectory)) return
+                val file = event.file
+                if (!file.isInLocalFileSystem) return
+                val root = project.basePath?.let { Path.of(it) } ?: return
+                val path = Path.of(file.path)
+                if (!path.startsWith(root) || path.startsWith(project.service<IngaService>().outputDirectory)) return
+                val isSource = file.extension in analysisExtensions
+                val isGitChange = path == root.resolve(".git/index") || path == root.resolve(".git/HEAD") || path.startsWith(root.resolve(".git/refs"))
+                if (!isSource && !isGitChange) return
                 gitDiff(
                     clientFeatures.project.service<IngaSettings>().state.ingaUserParameters.baseBranch,
                     clientFeatures.project
                 ).thenAccept {
-                    (clientFeatures.languageServer as IngaLanguageServerApi).diffChanged(DiffChanged(it, event.file.url))
+                    (clientFeatures.languageServer as IngaLanguageServerApi).diffChanged(DiffChanged(it, file.url.takeIf { isSource }))
                 }
             }
         }
@@ -123,18 +132,14 @@ class IngaLanguageServerFactory : LanguageServerFactory {
     }
 
     private fun gitDiff(baseBranch: String, project: Project): CompletableFuture<String> {
-        val commands = mutableListOf("git", "diff")
-        if (baseBranch.isNotEmpty()) {
-            commands.add(baseBranch)
-        }
-        commands += "--unified=0"
-        commands += "--"
+        val commands = listOf("git", "diff", baseBranch.ifEmpty { "HEAD" }, "--unified=0", "--")
         return CompletableFuture.supplyAsync {
             val process = ProcessBuilder(commands)
                 .directory(project.basePath?.let { Path.of(it).toFile() })
                 .start()
+            val diff = process.inputReader().use { it.readText() }
             process.waitFor()
-            process.inputReader().readText()
+            diff
         }
     }
 }
