@@ -16,6 +16,7 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.BasicFileAttributes
 
 @Service(Service.Level.PROJECT)
 class IngaService(private val project: Project) {
@@ -52,7 +53,17 @@ class IngaService(private val project: Project) {
                     }
                     exchange.responseHeaders.set("Content-Type", contentType)
                     exchange.responseHeaders.set("Cache-Control", "no-store")
-                    exchange.sendResponseHeaders(200, Files.size(file))
+                    val attributes = Files.readAttributes(file, BasicFileAttributes::class.java)
+                    if (root == outputDirectory && relative == "report.json") {
+                        val modified = attributes.lastModifiedTime().toInstant()
+                        val tag = "W/\"${attributes.fileKey()?.hashCode() ?: 0}-${attributes.size()}-${modified.epochSecond}-${modified.nano}\""
+                        exchange.responseHeaders.set("ETag", tag)
+                        if (exchange.requestHeaders.getFirst("If-None-Match") == tag) {
+                            exchange.sendResponseHeaders(304, -1)
+                            return@createContext
+                        }
+                    }
+                    exchange.sendResponseHeaders(200, attributes.size())
                     Files.copy(file, exchange.responseBody)
                 }
             } finally {
