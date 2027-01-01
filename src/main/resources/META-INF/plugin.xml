@@ -11,12 +11,11 @@
     <vendor email="seito.tanaka.dev@gmail.com" url="https://github.com/seachicken">seito.tanaka</vendor>
 
     <change-notes><![CDATA[
-        <h2>Inga 0.18.0</h2>
+        <h2>Inga 0.19.0</h2>
         <ul>
-            <li>Filter impacted entrypoints and their graph by all, production, or test sources using IntelliJ source roots.</li>
-            <li>Combine entrypoint search and impact scope in a compact filter bar.</li>
-            <li>Improve rendering performance for large impact maps.</li>
-            <li>Avoid transferring unchanged reports during refresh.</li>
+            <li>Improve Kotlin impact analysis for companion objects, constructors, chained calls, and nullable and lambda expressions.</li>
+            <li>Resolve additional Spring HTTP client and service-interface connections, including RestClient and service-group base URLs.</li>
+            <li>Remember the impact scope for each project.</li>
         </ul>
   ]]></change-notes>
 
