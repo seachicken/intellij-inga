@@ -63,7 +63,8 @@ class IngaSettings : PersistentStateComponent<IngaSettingsState> {
 }
 
 data class IngaSettingsState(
-    var ingaUserParameters: IngaUserParameters = IngaUserParameters()
+    var ingaUserParameters: IngaUserParameters = IngaUserParameters(),
+    var impactScope: String = "all"
 )
 
 // Retain the serialized name used by existing project settings.

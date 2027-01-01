@@ -33,6 +33,17 @@ class IngaWebSocketServer(
 
         val gson = Gson()
         when (gson.fromJson(message, BaseMessage::class.java).method) {
+            "getImpactScope" -> {
+                val scope = project.service<IngaSettings>().state.impactScope
+                conn?.send(gson.toJson(GetImpactScopeResponse(scope)))
+            }
+            "setImpactScope" -> {
+                val request = gson.fromJson(message, SetImpactScopeRequest::class.java)
+                if (request.scope in setOf("all", "production", "test")) {
+                    project.service<IngaSettings>().state.impactScope = request.scope
+                    conn?.send(gson.toJson(request))
+                }
+            }
             "getCallerHints" -> {
                 conn?.send(gson.toJson(callerHints()))
             }
@@ -99,6 +110,10 @@ class IngaWebSocketServer(
 }
 
 open class BaseMessage(val method: String)
+
+data class GetImpactScopeResponse(val scope: String) : BaseMessage("getImpactScope")
+
+data class SetImpactScopeRequest(val scope: String, val revision: Int) : BaseMessage("setImpactScope")
 
 data class GetCallerHintsResponse(
     val callerHints: Map<String, List<Client>>

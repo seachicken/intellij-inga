@@ -26,6 +26,15 @@ class IngaSettingsTest {
             .addContent(Element("option").setAttribute("name", "ingaUserParameters").addContent(legacyOptions))
         val restored = XmlSerializer.deserialize(legacyState, IngaSettingsState::class.java)
         assertThat(restored.ingaUserParameters).isEqualTo(IngaUserParameters("main", "*.go", "*_test.go"))
+        assertThat(restored.impactScope).isEqualTo("all")
+    }
+
+    @Test
+    fun `restore project impact scope from workspace settings`() {
+        settings.state.impactScope = "production"
+        val stored = XmlSerializer.serialize(settings.state)
+        val restored = XmlSerializer.deserialize(stored, IngaSettingsState::class.java)
+        assertThat(restored.impactScope).isEqualTo("production")
     }
 
     @Test
