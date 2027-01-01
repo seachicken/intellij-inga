@@ -11,10 +11,11 @@
     <vendor email="seito.tanaka.dev@gmail.com" url="https://github.com/seachicken">seito.tanaka</vendor>
 
     <change-notes><![CDATA[
-        <h2>Inga 0.20.0</h2>
+        <h2>Inga 0.20.1</h2>
         <ul>
-            <li>Switch between service, file, and symbol views in the impact map.</li>
-            <li>Improve impact map connection layout, navigation, and file path tooltips.</li>
+            <li>Open the impact map in a tool window or a persistent editor tab, with an IDE-wide display preference.</li>
+            <li>Integrate project navigation, editor and diff selections, and Inga settings with the impact map.</li>
+            <li>Unify map controls, keep reference arrows consistent, and highlight references within files without drawing extra connections.</li>
         </ul>
   ]]></change-notes>
 
