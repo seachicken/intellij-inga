@@ -107,5 +107,8 @@ internal fun cursorCharacter(event: CaretEvent): Int {
 
 internal fun publishCursor(project: Project, file: VirtualFile, line: Int, column: Int) {
     val params = TextDocumentPositionParams(TextDocumentIdentifier(file.url), Position(line, column))
-    project.service<IngaService>().languageServer?.cursorChanged(params)
+    project.service<IngaService>().apply {
+        clearFileSelection()
+        languageServer?.cursorChanged(params)
+    }
 }

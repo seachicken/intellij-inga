@@ -29,6 +29,8 @@
     <extensions defaultExtensionNs="com.intellij">
         <projectService
                 serviceImplementation="inga.intellijinga.IngaSettings"/>
+        <virtualFileSystem key="inga-map" implementationClass="inga.intellijinga.IngaMapFileSystem"/>
+        <fileEditorProvider implementation="inga.intellijinga.IngaMapEditorProvider"/>
         <diff.DiffExtension implementation="inga.intellijinga.IngaDiffExtension"/>
         <toolWindow
                 id="Inga Impact Map"
@@ -42,6 +44,16 @@
                 displayName="Inga"
                 nonDefaultProject="true"/>
     </extensions>
+    <projectListeners>
+        <listener class="inga.intellijinga.IngaToolWindowListener"
+                  topic="com.intellij.openapi.wm.ex.ToolWindowManagerListener"/>
+    </projectListeners>
+    <actions>
+        <action id="Inga.OpenImpactMap" class="inga.intellijinga.IngaOpenMapAction" text="Open Inga Impact Map">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+        </action>
+    </actions>
     <extensions defaultExtensionNs="com.redhat.devtools.lsp4ij">
         <server id="ingaLanguageServer"
                 name="Inga"

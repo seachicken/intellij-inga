@@ -4,8 +4,8 @@ import com.esotericsoftware.kryo.kryo5.minlog.Log
 import com.google.gson.Gson
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.components.service
-import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
+import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.redhat.devtools.lsp4ij.LanguageServerManager
@@ -20,7 +20,16 @@ class IngaWebSocketServer(
     port: Int,
     private val project: Project
 ) : WebSocketServer(InetSocketAddress(port)) {
+    @Volatile private var selectedFile: String? = null
+
+    fun publishSelectedFile(path: String?) {
+        if (selectedFile == path) return
+        selectedFile = path
+        broadcast(Gson().toJson(SelectedFileMessage(path)))
+    }
+
     override fun onOpen(conn: WebSocket?, handshake: ClientHandshake?) {
+        conn?.send(Gson().toJson(SelectedFileMessage(selectedFile)))
     }
 
     override fun onClose(conn: WebSocket?, code: Int, reason: String?, remote: Boolean) {
@@ -33,6 +42,13 @@ class IngaWebSocketServer(
 
         val gson = Gson()
         when (gson.fromJson(message, BaseMessage::class.java).method) {
+            "openSettings" -> {
+                ApplicationManager.getApplication().invokeLater {
+                    if (!project.isDisposed) {
+                        ShowSettingsUtil.getInstance().showSettingsDialog(project, IngaConfigurable::class.java)
+                    }
+                }
+            }
             "getImpactScope" -> {
                 val scope = project.service<IngaSettings>().state.impactScope
                 conn?.send(gson.toJson(GetImpactScopeResponse(scope)))
@@ -83,8 +99,9 @@ class IngaWebSocketServer(
                     .findFileByPath(Paths.get(project.basePath ?: "", openRequest.path).pathString)
                 if (file != null) {
                     ApplicationManager.getApplication().invokeLater {
+                        if (project.isDisposed) return@invokeLater
+                        project.service<IngaViewService>().focusSourceWindow(file)
                         OpenFileDescriptor(project, file, openRequest.line - 1, openRequest.offset - 1).navigate(true)
-                        FileEditorManager.getInstance(project).openFile(file, true)
                     }
                 }
             }
@@ -108,6 +125,8 @@ class IngaWebSocketServer(
     override fun onStart() {
     }
 }
+
+private data class SelectedFileMessage(val path: String?) : BaseMessage("selectFile")
 
 open class BaseMessage(val method: String)
 

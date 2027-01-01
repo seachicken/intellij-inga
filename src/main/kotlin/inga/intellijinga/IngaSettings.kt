@@ -67,6 +67,29 @@ data class IngaSettingsState(
     var impactScope: String = "all"
 )
 
+@Service(Service.Level.APP)
+@State(name = "inga-application", storages = [Storage("inga.xml")])
+class IngaApplicationSettings : PersistentStateComponent<IngaApplicationSettingsState> {
+    private var settings = IngaApplicationSettingsState()
+
+    override fun getState(): IngaApplicationSettingsState = settings
+
+    override fun loadState(state: IngaApplicationSettingsState) {
+        settings = state
+    }
+}
+
+data class IngaApplicationSettingsState(
+    var viewLocation: IngaViewLocation = IngaViewLocation.TOOL_WINDOW
+)
+
+enum class IngaViewLocation(private val label: String) {
+    TOOL_WINDOW("Tool Window"),
+    EDITOR("Editor View");
+
+    override fun toString(): String = label
+}
+
 // Retain the serialized name used by existing project settings.
 @Tag("IngaContainerParameters")
 data class IngaUserParameters(

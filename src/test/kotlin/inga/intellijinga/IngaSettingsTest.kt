@@ -38,6 +38,19 @@ class IngaSettingsTest {
     }
 
     @Test
+    fun `restore impact map location from application settings`() {
+        val applicationSettings = IngaApplicationSettings()
+        assertThat(applicationSettings.state.viewLocation).isEqualTo(IngaViewLocation.TOOL_WINDOW)
+        for (location in IngaViewLocation.entries) {
+            applicationSettings.state.viewLocation = location
+            val stored = XmlSerializer.serialize(applicationSettings.state)
+            val restored = IngaApplicationSettings()
+            restored.loadState(XmlSerializer.deserialize(stored, IngaApplicationSettingsState::class.java))
+            assertThat(restored.state.viewLocation).isEqualTo(location)
+        }
+    }
+
+    @Test
     fun `get caller hint`() {
         settings.apply {
             config = IngaConfig(listOf(Server("a", listOf(Client("b")))))
