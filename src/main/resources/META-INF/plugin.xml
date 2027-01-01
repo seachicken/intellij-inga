@@ -11,13 +11,12 @@
     <vendor email="seito.tanaka.dev@gmail.com" url="https://github.com/seachicken">seito.tanaka</vendor>
 
     <change-notes><![CDATA[
-        <h2>Inga 0.17.0</h2>
+        <h2>Inga 0.18.0</h2>
         <ul>
-            <li>Follow the caret in source editors and Diff viewers to highlight the current change and its impact.</li>
-            <li>Analyze staged and unstaged changes and start analysis when the Impact Map opens.</li>
-            <li>Keep other impact connections visible and reveal selected declarations automatically.</li>
-            <li>Improve Java, Kotlin, Go, TypeScript, and JavaScript reference analysis.</li>
-            <li>Show analysis progress, empty results, and errors in the Impact Map.</li>
+            <li>Filter impacted entrypoints and their graph by all, production, or test sources using IntelliJ source roots.</li>
+            <li>Combine entrypoint search and impact scope in a compact filter bar.</li>
+            <li>Improve rendering performance for large impact maps.</li>
+            <li>Avoid transferring unchanged reports during refresh.</li>
         </ul>
   ]]></change-notes>
 

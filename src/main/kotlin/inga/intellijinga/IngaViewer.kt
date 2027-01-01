@@ -115,6 +115,6 @@ class IngaViewer(
         val serverPort = settings.serverPort ?: return null
         val webSocketPort = settings.webSocketPort ?: return null
         val theme = if (JBColor.isBright()) "light" else "dark"
-        return "http://localhost:$serverPort/?wsPort=$webSocketPort&theme=$theme"
+        return "http://localhost:$serverPort/?wsPort=$webSocketPort&theme=$theme&sourceScope=true"
     }
 }

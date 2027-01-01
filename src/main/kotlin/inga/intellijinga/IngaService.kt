@@ -1,6 +1,9 @@
 package inga.intellijinga
 
+import com.google.gson.Gson
 import com.intellij.openapi.application.PathManager
+import com.intellij.openapi.application.ReadAction
+import com.intellij.openapi.roots.ProjectRootManager
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.editor.EditorKind
@@ -33,6 +36,26 @@ class IngaService(private val project: Project) {
         Files.createDirectories(outputDirectory)
         val ui = BundledInga.directory.resolve("ui")
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/source-roots") { exchange ->
+            try {
+                val roots = ReadAction.compute<List<SourceRoot>, RuntimeException> {
+                    val base = Path.of(requireNotNull(project.basePath))
+                    val manager = ProjectRootManager.getInstance(project)
+                    manager.contentSourceRoots.mapNotNull { root ->
+                        val path = Path.of(root.path)
+                        if (!path.startsWith(base)) return@mapNotNull null
+                        SourceRoot(base.relativize(path).joinToString("/"), manager.fileIndex.isInTestSourceContent(root))
+                    }
+                }
+                val body = Gson().toJson(roots).toByteArray(Charsets.UTF_8)
+                exchange.responseHeaders.set("Content-Type", "application/json")
+                exchange.responseHeaders.set("Cache-Control", "no-store")
+                exchange.sendResponseHeaders(200, body.size.toLong())
+                exchange.responseBody.write(body)
+            } finally {
+                exchange.close()
+            }
+        }
         server.createContext("/") { exchange ->
             try {
                 val requestPath = exchange.requestURI.path
@@ -105,3 +128,5 @@ class IngaService(private val project: Project) {
         websocket = null
     }
 }
+
+private data class SourceRoot(val path: String, val test: Boolean)
