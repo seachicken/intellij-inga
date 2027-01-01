@@ -11,11 +11,10 @@
     <vendor email="seito.tanaka.dev@gmail.com" url="https://github.com/seachicken">seito.tanaka</vendor>
 
     <change-notes><![CDATA[
-        <h2>Inga 0.19.0</h2>
+        <h2>Inga 0.20.0</h2>
         <ul>
-            <li>Improve Kotlin impact analysis for companion objects, constructors, chained calls, and nullable and lambda expressions.</li>
-            <li>Resolve additional Spring HTTP client and service-interface connections, including RestClient and service-group base URLs.</li>
-            <li>Remember the impact scope for each project.</li>
+            <li>Switch between service, file, and symbol views in the impact map.</li>
+            <li>Improve impact map connection layout, navigation, and file path tooltips.</li>
         </ul>
   ]]></change-notes>
 
