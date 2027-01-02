@@ -9,7 +9,7 @@ import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.application.ReadAction
-import com.intellij.openapi.roots.ProjectRootManager
+import com.intellij.openapi.roots.TestSourcesFilter
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.editor.EditorKind
@@ -50,18 +50,17 @@ class IngaService(private val project: Project) {
         Files.createDirectories(outputDirectory)
         val ui = BundledInga.directory.resolve("ui")
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.createContext("/source-roots") { exchange ->
+        server.createContext("/test-files") { exchange ->
             try {
-                val roots = ReadAction.compute<List<SourceRoot>, RuntimeException> {
-                    val base = Path.of(requireNotNull(project.basePath))
-                    val manager = ProjectRootManager.getInstance(project)
-                    manager.contentSourceRoots.mapNotNull { root ->
-                        val path = Path.of(root.path)
-                        if (!path.startsWith(base)) return@mapNotNull null
-                        SourceRoot(base.relativize(path).joinToString("/"), manager.fileIndex.isInTestSourceContent(root))
+                val paths = Gson().fromJson(exchange.requestBody.reader(Charsets.UTF_8), Array<String>::class.java)
+                val testFiles = ReadAction.compute<List<String>, RuntimeException> {
+                    val base = LocalFileSystem.getInstance().findFileByPath(requireNotNull(project.basePath))
+                    paths.filter { path ->
+                        val file = base?.findFileByRelativePath(path.replace('\\', '/'))
+                        file != null && !file.isDirectory && TestSourcesFilter.isTestSources(file, project)
                     }
                 }
-                val body = Gson().toJson(roots).toByteArray(Charsets.UTF_8)
+                val body = Gson().toJson(testFiles).toByteArray(Charsets.UTF_8)
                 exchange.responseHeaders.set("Content-Type", "application/json")
                 exchange.responseHeaders.set("Cache-Control", "no-store")
                 exchange.sendResponseHeaders(200, body.size.toLong())
@@ -198,5 +197,3 @@ class IngaService(private val project: Project) {
         websocket = null
     }
 }
-
-private data class SourceRoot(val path: String, val test: Boolean)
