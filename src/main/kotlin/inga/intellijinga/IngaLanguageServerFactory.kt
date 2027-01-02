@@ -105,7 +105,13 @@ class IngaLanguageServerFactory : LanguageServerFactory {
         }
 
         fileListener = object : VirtualFileListener {
-            override fun contentsChanged(event: VirtualFileEvent) {
+            override fun fileCreated(event: VirtualFileEvent) = refreshDiff(event)
+
+            override fun fileDeleted(event: VirtualFileEvent) = refreshDiff(event)
+
+            override fun contentsChanged(event: VirtualFileEvent) = refreshDiff(event)
+
+            private fun refreshDiff(event: VirtualFileEvent) {
                 val project = clientFeatures.project
                 val file = event.file
                 if (!file.isInLocalFileSystem) return
@@ -119,7 +125,7 @@ class IngaLanguageServerFactory : LanguageServerFactory {
                     clientFeatures.project.service<IngaSettings>().state.ingaUserParameters.baseBranch,
                     clientFeatures.project
                 ).thenAccept {
-                    (clientFeatures.languageServer as IngaLanguageServerApi).diffChanged(DiffChanged(it, file.url.takeIf { isSource }))
+                    (clientFeatures.languageServer as IngaLanguageServerApi).diffChanged(DiffChanged(it, file.url.takeIf { isSource && file.isValid }))
                 }
             }
         }
@@ -132,14 +138,29 @@ class IngaLanguageServerFactory : LanguageServerFactory {
     }
 
     private fun gitDiff(baseBranch: String, project: Project): CompletableFuture<String> {
-        val commands = listOf("git", "diff", baseBranch.ifEmpty { "HEAD" }, "--unified=0", "--")
         return CompletableFuture.supplyAsync {
-            val process = ProcessBuilder(commands)
-                .directory(project.basePath?.let { Path.of(it).toFile() })
-                .start()
-            val diff = process.inputReader().use { it.readText() }
-            process.waitFor()
-            diff
+            workingTreeDiff(Path.of(requireNotNull(project.basePath)), baseBranch)
+        }
+    }
+}
+
+internal fun workingTreeDiff(root: Path, baseBranch: String): String {
+    fun git(vararg args: String, allowedExitCodes: Set<Int> = setOf(0)): String {
+        val process = ProcessBuilder(listOf("git") + args)
+            .directory(root.toFile())
+            .redirectError(ProcessBuilder.Redirect.INHERIT)
+            .start()
+        val output = process.inputReader(Charsets.UTF_8).use { it.readText() }
+        check(process.waitFor() in allowedExitCodes) { "Git command failed: ${args.first()}" }
+        return output
+    }
+
+    return buildString {
+        append(git("diff", baseBranch.ifEmpty { "HEAD" }, "--unified=0", "--"))
+        val untracked = git("ls-files", "--others", "--exclude-standard", "-z")
+        for (path in untracked.split('\u0000').filter { it.isNotEmpty() }) {
+            append(git("diff", "--no-index", "--unified=0", "--", "/dev/null", path,
+                allowedExitCodes = setOf(0, 1)))
         }
     }
 }

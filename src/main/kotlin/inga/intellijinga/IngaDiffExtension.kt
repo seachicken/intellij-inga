@@ -8,20 +8,10 @@ import com.intellij.diff.contents.DocumentContent
 import com.intellij.diff.contents.FileContent
 import com.intellij.diff.requests.ContentDiffRequest
 import com.intellij.diff.requests.DiffRequest
-import com.intellij.diff.tools.fragmented.UnifiedDiffViewer
-import com.intellij.diff.tools.util.side.OnesideTextDiffViewer
-import com.intellij.diff.tools.util.side.ThreesideTextDiffViewer
-import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
-import com.intellij.diff.util.LineCol
-import com.intellij.diff.util.Side
-import com.intellij.diff.util.ThreeSide
 import com.intellij.openapi.components.service
 import com.intellij.openapi.editor.Editor
-import com.intellij.openapi.editor.LogicalPosition
 import com.intellij.openapi.editor.event.CaretEvent
-import com.intellij.openapi.editor.event.CaretListener
 import com.intellij.openapi.editor.event.EditorMouseEvent
-import com.intellij.openapi.editor.event.EditorMouseEventArea
 import com.intellij.openapi.editor.event.EditorMouseListener
 import com.intellij.openapi.editor.ex.EditorEx
 import com.intellij.openapi.editor.ex.FocusChangeListener
@@ -40,50 +30,20 @@ class IngaDiffExtension : DiffExtension() {
         val project = context.project ?: diffViewer.editors.firstNotNullOfOrNull { it.project } ?: return
         val contents = (request as? ContentDiffRequest)?.contents?.filterIsInstance<DocumentContent>().orEmpty()
 
-        fun watch(editor: EditorEx, target: DocumentContent, mapPosition: (LineCol) -> LineCol) {
-            val file = localFile(target) ?: contents.asReversed().firstNotNullOfOrNull(::localFile) ?: return
-            fun notifyPosition(position: LineCol) {
-                val mapped = mapPosition(position)
-                if (mapped.line >= 0) publishCursor(project, file, mapped.line, mapped.column)
-            }
-            editor.caretModel.addCaretListener(object : CaretListener {
-                override fun caretPositionChanged(event: CaretEvent) {
-                    // F7 can move the active Diff editor while its toolbar holds focus.
-                    if (diffViewer.currentEditor !== editor && !editor.contentComponent.isFocusOwner) return
-                    notifyPosition(LineCol(event.newPosition.line, cursorCharacter(event)))
+        val file = contents.asReversed().firstNotNullOfOrNull(::localFile) ?: return
+        val service = project.service<IngaService>()
+        service.selectFile(file)
+        for (editor in diffViewer.editors.filterIsInstance<EditorEx>()) {
+            editor.addFocusListener(object : FocusChangeListener {
+                override fun focusGained(editor: Editor) {
+                    service.selectFile(file)
                 }
             }, viewer)
             editor.addEditorMouseListener(object : EditorMouseListener {
                 override fun mouseClicked(event: EditorMouseEvent) {
-                    if (event.area != EditorMouseEventArea.EDITING_AREA) return
-                    notifyPosition(LineCol.fromOffset(editor.document, event.offset))
+                    service.selectFile(file)
                 }
             }, viewer)
-            editor.addFocusListener(object : FocusChangeListener {
-                override fun focusGained(editor: Editor) {
-                    notifyPosition(LineCol.fromCaret(editor))
-                }
-            }, viewer)
-        }
-
-        when (viewer) {
-            is UnifiedDiffViewer -> watch(viewer.editor, viewer.content2) { position ->
-                LineCol(viewer.transferLineFromOneside(Side.RIGHT, position.line), position.column)
-            }
-            is TwosideTextDiffViewer -> {
-                watch(viewer.editor2, viewer.content2) { it }
-                watch(viewer.editor1, viewer.content2) { viewer.transferPosition(Side.LEFT, it) }
-            }
-            is ThreesideTextDiffViewer -> {
-                val target = viewer.getContent(ThreeSide.RIGHT)
-                for (side in ThreeSide.entries) {
-                    watch(viewer.getEditor(side), target) { position ->
-                        if (side == ThreeSide.RIGHT) position
-                        else viewer.transferPosition(side, ThreeSide.RIGHT, LogicalPosition(position.line, position.column)).let { LineCol(it.line, it.column) }
-                    }
-                }
-            }
-            is OnesideTextDiffViewer -> watch(viewer.editor, viewer.content) { it }
         }
     }
 
