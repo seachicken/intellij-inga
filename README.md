@@ -13,5 +13,7 @@ Visualize the entry points impacted by your code changes. [Inga](https://github.
 
 - Go
 - Java
+- JavaScript
 - Kotlin
+- TypeScript
 <!-- Plugin description end -->
