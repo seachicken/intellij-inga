@@ -20,28 +20,31 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFilePathWrapper
+import com.intellij.openapi.vcs.changes.actions.diff.ChangeDiffRequestProducer
 import org.eclipse.lsp4j.Position
 import org.eclipse.lsp4j.TextDocumentIdentifier
 import org.eclipse.lsp4j.TextDocumentPositionParams
 
 class IngaDiffExtension : DiffExtension() {
     override fun onViewerCreated(viewer: FrameDiffTool.DiffViewer, context: DiffContext, request: DiffRequest) {
-        val diffViewer = viewer as? EditorDiffViewer ?: return
-        val project = context.project ?: diffViewer.editors.firstNotNullOfOrNull { it.project } ?: return
+        val diffViewer = viewer as? EditorDiffViewer
+        val project = context.project ?: diffViewer?.editors?.firstNotNullOfOrNull { it.project } ?: return
         val contents = (request as? ContentDiffRequest)?.contents?.filterIsInstance<DocumentContent>().orEmpty()
 
-        val file = contents.asReversed().firstNotNullOfOrNull(::localFile) ?: return
+        val change = request.getUserData(ChangeDiffRequestProducer.CHANGE_KEY)
+        val path = (change?.afterRevision ?: change?.beforeRevision)?.file?.path
+            ?: contents.asReversed().firstNotNullOfOrNull(::localFile)?.path ?: return
         val service = project.service<IngaService>()
-        service.selectFile(file)
-        for (editor in diffViewer.editors.filterIsInstance<EditorEx>()) {
+        service.selectPath(path)
+        for (editor in diffViewer?.editors.orEmpty().filterIsInstance<EditorEx>()) {
             editor.addFocusListener(object : FocusChangeListener {
                 override fun focusGained(editor: Editor) {
-                    service.selectFile(file)
+                    service.selectPath(path)
                 }
             }, viewer)
             editor.addEditorMouseListener(object : EditorMouseListener {
                 override fun mouseClicked(event: EditorMouseEvent) {
-                    service.selectFile(file)
+                    service.selectPath(path)
                 }
             }, viewer)
         }

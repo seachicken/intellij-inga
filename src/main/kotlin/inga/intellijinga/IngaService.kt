@@ -20,7 +20,6 @@ import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent
 import com.intellij.openapi.fileEditor.FileEditorManagerListener
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.LocalFileSystem
 import javax.swing.event.TreeSelectionListener
 import com.intellij.openapi.util.Disposer
@@ -171,9 +170,14 @@ class IngaService(private val project: Project) {
     }
 
     fun selectFile(file: VirtualFile) {
-        val base = project.basePath ?: return
-        val root = LocalFileSystem.getInstance().findFileByPath(base) ?: return
-        val relative = VfsUtilCore.getRelativePath(file, root) ?: return
+        selectPath(file.path)
+    }
+
+    fun selectPath(path: String) {
+        val root = project.basePath?.let { Path.of(it).normalize() } ?: return
+        val target = Path.of(path).normalize()
+        if (!target.startsWith(root) || target == root) return
+        val relative = root.relativize(target).joinToString("/")
         selectedFile = relative
         websocket?.publishSelectedFile(relative)
     }

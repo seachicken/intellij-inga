@@ -23,6 +23,7 @@
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html -->
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.jcef</depends>
+    <depends>com.intellij.modules.vcs</depends>
     <depends>com.redhat.devtools.lsp4ij</depends>
 
     <!-- Extension points defined by the plugin.
